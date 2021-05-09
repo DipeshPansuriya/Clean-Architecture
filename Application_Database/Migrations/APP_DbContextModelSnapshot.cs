@@ -42,6 +42,56 @@ namespace Application_Database.Migrations
 
                     b.ToTable("Demo_Customer");
                 });
+
+            modelBuilder.Entity("Application_Domain.NotficationCls", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("Id")
+                        .HasAnnotation("SqlServer:ValueGenerationStrategy", SqlServerValueGenerationStrategy.IdentityColumn);
+
+                    b.Property<string>("FailDetails")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("FailDetails");
+
+                    b.Property<string>("MsgBody")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("MsgBody");
+
+                    b.Property<string>("MsgCC")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("MsgCC");
+
+                    b.Property<string>("MsgFrom")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("MsgFrom");
+
+                    b.Property<int>("MsgSatus")
+                        .HasMaxLength(50)
+                        .HasColumnType("int")
+                        .HasColumnName("MsgSatus");
+
+                    b.Property<string>("MsgSubject")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("MsgSubject");
+
+                    b.Property<string>("MsgTo")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("MsgTo");
+
+                    b.Property<int>("MsgType")
+                        .HasMaxLength(50)
+                        .HasColumnType("int")
+                        .HasColumnName("MsgType");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("tbl_Notification");
+                });
 #pragma warning restore 612, 618
         }
     }
