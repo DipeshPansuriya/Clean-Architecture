@@ -8,7 +8,7 @@ namespace Application_API.Controllers.UserConfig
     public class UserController : BaseController<UserController>
     {
         [HttpGet]
-        public async Task<ActionResult> GetAllUser()
+        public async Task<ActionResult> GetAll()
         {
             Response res = await this.Mediator.Send(new User_Inst_cmd());
 
@@ -16,28 +16,28 @@ namespace Application_API.Controllers.UserConfig
         }
 
         [HttpPost]
-        public async Task<ActionResult<Response>> CreateUser([FromBody] User_Inst_cmd inst_Cmd)
+        public async Task<ActionResult<Response>> Create([FromBody] User_Inst_cmd inst_Cmd)
         {
             Response res = await this.Mediator.Send(inst_Cmd);
             return this.Ok(res);
         }
 
         [HttpPut]
-        public async Task<ActionResult<Response>> UpdateUser([FromBody] User_Upd_cmd upd_Cmd)
+        public async Task<ActionResult<Response>> Update([FromBody] User_Upd_cmd upd_Cmd)
         {
             Response res = await this.Mediator.Send(upd_Cmd);
             return this.Ok(res);
         }
 
         [HttpPut]
-        public async Task<ActionResult<Response>> DeleteUser(int Id)
+        public async Task<ActionResult<Response>> Delete(int Id)
         {
             Response res = await this.Mediator.Send(new User_Del_cmd { Id = Id });
             return this.Ok(res);
         }
 
         //[HttpPut]
-        //public async Task<ActionResult<Response>> GetUserData(int Id)
+        //public async Task<ActionResult<Response>> GetData(int Id)
         //{
         //    Response res = await this.Mediator.Send(new Demo_Customer_lst_cmd(Id));
         //    return this.Ok(res);
