@@ -2,6 +2,7 @@
 using Application_Core.Cache;
 using Application_Core.Repositories;
 using Application_Domain;
+using Application_Domain.UserConfig;
 using MediatR;
 using System.Collections.Generic;
 using System.Data;
@@ -16,22 +17,22 @@ namespace Application_Command.List_Command.UserConfig
 
     public class User_Lst_cmd_Handeler : IRequestHandler<User_Lst_cmd, Response>
     {
-        private readonly IDapper _demoCustomer;
+        private readonly IDapper _dapper;
         private readonly ICacheService _cache;
         private readonly IBackgroundJob _backgroundJob;
 
         public User_Lst_cmd_Handeler(IDapper dapper, ICacheService cache, IBackgroundJob backgroundJob)
         {
-            this._demoCustomer = dapper;
-            this._cache = cache;
-            this._backgroundJob = backgroundJob;
+            _dapper = dapper;
+            _cache = cache;
+            _backgroundJob = backgroundJob;
         }
 
         public async Task<Response> Handle(User_Lst_cmd request, CancellationToken cancellationToken)
         {
             Response response = new Response();
             bool cachexists = false;
-            Task<List<Demo_Customer>> data = this._cache.GetCachedObject<Demo_Customer>("users");
+            Task<List<user_cls>> data = _cache.GetCachedObject<user_cls>("users");
             if (data != null)
             {
                 if (data.Result != null)
@@ -43,8 +44,8 @@ namespace Application_Command.List_Command.UserConfig
 
             if (cachexists == false)
             {
-                List<Demo_Customer> dbdata = await this._demoCustomer.GetDataAsync<Demo_Customer>("users", "1", null, CommandType.Text);
-                this._backgroundJob.AddEnque<ICacheService>(x => x.SetCachedObject("users", dbdata));
+                List<user_cls> dbdata = await _dapper.GetDataAsync<user_cls>("users", "1", null, CommandType.Text);
+                _backgroundJob.AddEnque<ICacheService>(x => x.SetCachedObject("users", dbdata));
 
                 response.ResponseObject = dbdata;
             }
