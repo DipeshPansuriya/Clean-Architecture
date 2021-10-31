@@ -20,6 +20,45 @@ namespace Application_Database.Migrations
                 .HasAnnotation("ProductVersion", "5.0.11")
                 .HasAnnotation("SqlServer:ValueGenerationStrategy", SqlServerValueGenerationStrategy.IdentityColumn);
 
+            modelBuilder.Entity("Application_Database.TblApiResponse", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasAnnotation("SqlServer:ValueGenerationStrategy", SqlServerValueGenerationStrategy.IdentityColumn);
+
+                    b.Property<DateTime?>("Apidate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("apidate")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<bool?>("Apistauts")
+                        .HasColumnType("bit")
+                        .HasColumnName("apistauts");
+
+                    b.Property<string>("Filename")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("filename");
+
+                    b.Property<string>("Request")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("request");
+
+                    b.Property<string>("Response")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("response");
+
+                    b.Property<int?>("Userid")
+                        .HasColumnType("int")
+                        .HasColumnName("userid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("tbl_API_Response");
+                });
+
             modelBuilder.Entity("Application_Database.TblNotification", b =>
                 {
                     b.Property<int>("Id")
