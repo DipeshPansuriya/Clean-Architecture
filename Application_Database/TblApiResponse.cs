@@ -9,11 +9,13 @@ namespace Application_Database
     public partial class TblApiResponse
     {
         public int Id { get; set; }
-        public string Filename { get; set; }
-        public int? Userid { get; set; }
-        public string Request { get; set; }
         public string Response { get; set; }
-        public bool? Apistauts { get; set; }
-        public DateTime? Apidate { get; set; }
+        public int? RequestId { get; set; }
+        public DateTime? ResponseDate { get; set; }
+        public bool? ReponseStatus { get; set; }
+        public string ControllerName { get; set; }
+        public string ActionName { get; set; }
+        public string DisplayName { get; set; }
+        public int? UserId { get; set; }
     }
 }
