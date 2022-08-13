@@ -162,6 +162,35 @@ namespace Application_Database.Migrations
                     b.ToTable("AdminCompany");
                 });
 
+            modelBuilder.Entity("Application_Database.AdminMenu", b =>
+                {
+                    b.Property<int>("MenuId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("IsSysAdmin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("((0))");
+
+                    b.Property<string>("MenuName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("ParentMenuId")
+                        .HasColumnType("int");
+
+                    b.HasKey("MenuId");
+
+                    b.ToTable("AdminMenu");
+                });
+
             modelBuilder.Entity("Application_Database.AdminOrganization", b =>
                 {
                     b.Property<int>("OrgId")
@@ -252,17 +281,16 @@ namespace Application_Database.Migrations
             modelBuilder.Entity("Application_Database.AdminProduct", b =>
                 {
                     b.Property<int>("ProductId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductId"), 1L, 1);
-
                     b.Property<bool?>("IsActive")
+                        .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("((1))");
 
                     b.Property<string>("ProductName")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
