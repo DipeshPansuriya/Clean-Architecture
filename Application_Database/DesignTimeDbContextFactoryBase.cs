@@ -2,20 +2,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.IO;
 
 namespace Application_Database
 {
     public abstract class DesignTimeDbContextFactoryBase<TContext> :
        IDesignTimeDbContextFactory<TContext> where TContext : DbContext
     {
-        private const string ConnectionStringName = "DBConnection";
         private const string AspNetCoreEnvironment = "ASPNETCORE_ENVIRONMENT";
 
         public TContext CreateDbContext(string[] args)
         {
-            string basePath = Directory.GetCurrentDirectory() + string.Format("{0}..{0}API_Getway", Path.DirectorySeparatorChar);
+            string basePath = Directory.GetParent(Directory.GetCurrentDirectory()) + string.Format("{0}API_Getway{0}", Path.DirectorySeparatorChar);
             Console.WriteLine($"basePath : '{basePath}'.");
             return Create(basePath, Environment.GetEnvironmentVariable(AspNetCoreEnvironment));
         }
@@ -35,12 +32,11 @@ namespace Application_Database
             if (string.IsNullOrEmpty(APISetting.DBConnection))
             {
                 APISetting config = new APISetting();
-                configuration.Bind(config);
+                configuration.Bind("AppSettings", config);
             }
-            // Console.WriteLine($"ConnectionStringName : '{AppSettings.KLSPLDatabase}'.");
-            string connectionString = APISetting.DBConnection;
-            //configuration.GetConnectionString(ConnectionStringName);
 
+            string connectionString = APISetting.DBConnection;
+            Console.WriteLine($"connectionString : '{connectionString}'.");
             return Create(connectionString);
         }
 
@@ -48,7 +44,7 @@ namespace Application_Database
         {
             if (string.IsNullOrEmpty(connectionString))
             {
-                throw new ArgumentException($"Connection string '{ConnectionStringName}' is null or empty.", nameof(connectionString));
+                throw new ArgumentException($"Connection string '{connectionString}' is null or empty.", nameof(connectionString));
             }
 
             Console.WriteLine($"DesignTimeDbContextFactoryBase.Create(string): Connection string: '{connectionString}'.");
