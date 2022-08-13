@@ -46,14 +46,6 @@
          "ObjectType": 0
       },
       {
-         "Name": "[dbo].[APIRequest]",
-         "ObjectType": 0
-      },
-      {
-         "Name": "[dbo].[APIResponse]",
-         "ObjectType": 0
-      },
-      {
          "Name": "[dbo].[StatusNotification]",
          "ObjectType": 0
       }
