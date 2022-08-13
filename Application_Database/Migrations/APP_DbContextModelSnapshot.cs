@@ -183,6 +183,10 @@ namespace Application_Database.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<string>("MenuURL")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<int>("ParentMenuId")
                         .HasColumnType("int");
 
@@ -335,9 +339,9 @@ namespace Application_Database.Migrations
 
                     b.HasKey("RightId");
 
-                    b.HasIndex("MenuId");
+                    b.HasIndex(new[] { "MenuId" }, "IX_AdminRights_MenuId");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex(new[] { "RoleId" }, "IX_AdminRights_RoleId");
 
                     b.ToTable("AdminRights");
                 });
