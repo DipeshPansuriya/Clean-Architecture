@@ -16,6 +16,9 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\Infrastructure\Application_Infrastructure\Application_Infrastructure.csproj" />
+		<ProjectReference Include="..\..\Login\Login_Command\Login_Command.csproj" />
+		<ProjectReference Include="..\..\Masters\Masters_Command\Masters_Command.csproj" />
+		<ProjectReference Include="..\..\Users\User_Command\User_Command.csproj" />
 	</ItemGroup>
 
 </Project>
