@@ -44,7 +44,6 @@ if (builder.Environment.IsDevelopment())
 }
 
 StartupProj.AddGenricApp(app);
-StartupProj.AddMiddleware(app);
 
 using (IServiceScope scope = app.Services.CreateScope())
 {

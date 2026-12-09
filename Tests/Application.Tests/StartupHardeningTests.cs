@@ -52,26 +52,16 @@ namespace Application.Tests
         }
 
         [Fact]
-        public void HangfireFilter_AllowsAuthenticatedUser()
+        public void HangfireFilter_DeniesPlainAuthenticatedUser_AndLoopback()
         {
-            DefaultHttpContext ctx = new DefaultHttpContext();
-            ctx.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.9");
-            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "a") }, "Bearer"));
+            DefaultHttpContext user = new DefaultHttpContext();
+            user.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.9");
+            user.User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "a") }, "Bearer"));
+            Assert.False(HangfireDashboardAuthFilter.IsAllowed(user));
 
-            Assert.True(HangfireDashboardAuthFilter.IsAllowed(ctx));
-        }
-
-        [Fact]
-        public void HangfireFilter_AllowsDirectLoopback_ButNotProxiedLoopback()
-        {
             DefaultHttpContext direct = new DefaultHttpContext();
             direct.Connection.RemoteIpAddress = IPAddress.Loopback;
-            Assert.True(HangfireDashboardAuthFilter.IsAllowed(direct));
-
-            DefaultHttpContext proxied = new DefaultHttpContext();
-            proxied.Connection.RemoteIpAddress = IPAddress.Loopback;
-            proxied.Request.Headers["X-Forwarded-For"] = "203.0.113.9";
-            Assert.False(HangfireDashboardAuthFilter.IsAllowed(proxied));
+            Assert.False(HangfireDashboardAuthFilter.IsAllowed(direct));
         }
     }
 }

@@ -4,6 +4,7 @@ using Application_Core.Repositories;
 using Dapper;
 using Login_Command.Model;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Net;
 
@@ -11,7 +12,10 @@ namespace Login_Command.List
 {
     public class LoginDetails_Lst : IRequest<Response>
     {
+        [Required, EmailAddress, StringLength(256)]
         public string LoginEmail { get; set; }
+
+        [Required, StringLength(256)]
         public string Password { get; set; }
 
         public class LoginDetailsHandler : IRequestHandler<LoginDetails_Lst, Response>

@@ -1,12 +1,12 @@
 using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Http;
-using System.Net;
+using Application_Common;
 
 namespace Application_Infrastructure.Startup_Proj
 {
     /// <summary>
-    /// Hangfire dashboard access: an authenticated user, or a direct (non-proxied) loopback call.
-    /// Everyone else is denied.
+    /// Hangfire dashboard access: only a caller whose token carries the platform admin role.
+    /// No loopback exception (a same-host reverse proxy makes every request look local).
     /// </summary>
     public class HangfireDashboardAuthFilter : IDashboardAuthorizationFilter
     {
@@ -14,14 +14,8 @@ namespace Application_Infrastructure.Startup_Proj
 
         public static bool IsAllowed(HttpContext httpContext)
         {
-            if (httpContext.User?.Identity?.IsAuthenticated == true)
-            {
-                return true;
-            }
-
-            IPAddress? remote = httpContext.Connection.RemoteIpAddress;
-            bool proxied = httpContext.Request.Headers.ContainsKey("X-Forwarded-For") || httpContext.Request.Headers.ContainsKey("Forwarded");
-            return remote != null && IPAddress.IsLoopback(remote) && !proxied;
+            return httpContext.User?.Identity?.IsAuthenticated == true
+                && httpContext.User.IsInRole(APISetting.Authorization.PlatformAdminRole);
         }
     }
 }

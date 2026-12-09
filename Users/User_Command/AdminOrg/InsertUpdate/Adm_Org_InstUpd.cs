@@ -3,6 +3,7 @@ using Application_Core.Notification;
 using Application_Core.Repositories;
 using Dapper;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 
 namespace User_Command.AdminOrg.InsertUpdate
@@ -15,13 +16,17 @@ namespace User_Command.AdminOrg.InsertUpdate
     public class Adm_Org_InstUpd : IRequest<Response>
     {
         public int Id { get; set; } = 0;
+        [Required, StringLength(200)]
         public string OrgName { get; set; }
+
+        [Required, EmailAddress, StringLength(256)]
         public string OrgEmail { get; set; }
         public bool IsActive { get; set; } = true;
         public List<OrgProdcut> OrgProdcut { get; set; }
         public bool IsFreshSetup { get; set; }
 
         /// <summary>Initial admin password. Required when creating an org; never defaulted.</summary>
+        [StringLength(256)]
         public string? AdminPassword { get; set; }
 
         public const int MinPasswordLength = 12;

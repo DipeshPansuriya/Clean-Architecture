@@ -4,6 +4,7 @@ using Application_Core.Repositories;
 using Application_Core.Security;
 using Dapper;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 
 namespace User_Command.AdminUser.InsertUpdate
@@ -13,9 +14,16 @@ namespace User_Command.AdminUser.InsertUpdate
         public int UserId { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public int OrgProdId { get; set; }
+        [Required, EmailAddress, StringLength(256)]
         public string LoginMail { get; set; }
+
+        [StringLength(256)]
         public string LoginPassword { get; set; }
+
+        [StringLength(100)]
         public string FirstName { get; set; }
+
+        [StringLength(100)]
         public string LastName { get; set; }
         public bool IsActive { get; set; }
         public int CMUserId { get; set; }
