@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Application.Tests
 {
+    [Collection("Statics")]
     public class StartupHardeningTests
     {
         private static async Task<(int Status, string Body)> RunHandler(Exception ex)

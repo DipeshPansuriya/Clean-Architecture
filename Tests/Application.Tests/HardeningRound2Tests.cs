@@ -21,6 +21,7 @@ using Xunit;
 
 namespace Application.Tests
 {
+    [Collection("Statics")]
     public class HardeningRound2Tests
     {
         private static readonly Jwt TestJwt = new Jwt { Key = new string('k', 40), Issuer = "iss", Audience = "aud" };

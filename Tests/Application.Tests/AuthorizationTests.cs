@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Application.Tests
 {
+    [Collection("Statics")]
     public class AuthorizationTests
     {
         private static async Task<bool> Passes(string policy, System.Security.Claims.ClaimsPrincipal user)
