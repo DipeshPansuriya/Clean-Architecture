@@ -1,4 +1,5 @@
 ﻿using Application_Common;
+using Application_Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +13,7 @@ namespace Application_Infrastructure
         public static void AddJwtAuthentication(this IServiceCollection services,
             IConfigurationBuilder builder)
         {
+            services.AddAppAuthorization();
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>

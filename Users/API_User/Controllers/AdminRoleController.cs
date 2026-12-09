@@ -1,4 +1,6 @@
 ﻿using Application_Common;
+using Application_Core.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using User_Command.AdminRole.Delete;
 using User_Command.AdminRole.InsertUpdate;
@@ -9,6 +11,7 @@ namespace API_Users.Controllers
 {
     public class AdminRoleController : BaseController<AdminRoleController>
     {
+        [Authorize(Policy = AuthPolicies.OrgAdmin)]
         [HttpPost]
         public async Task<ActionResult<Response>> CreateUpdate([FromBody] Adm_Role_InstUpd cmd)
         {
@@ -75,6 +78,7 @@ namespace API_Users.Controllers
             return BadRequest(res);
         }
 
+        [Authorize(Policy = AuthPolicies.OrgAdmin)]
         [HttpPut]
         public async Task<ActionResult<Response>> Delete([FromBody] Adm_Role_Del cmd)
         {

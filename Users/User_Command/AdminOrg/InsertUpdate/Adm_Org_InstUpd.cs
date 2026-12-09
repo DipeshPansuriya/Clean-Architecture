@@ -21,6 +21,11 @@ namespace User_Command.AdminOrg.InsertUpdate
         public List<OrgProdcut> OrgProdcut { get; set; }
         public bool IsFreshSetup { get; set; }
 
+        /// <summary>Initial admin password. Required when creating an org; never defaulted.</summary>
+        public string? AdminPassword { get; set; }
+
+        public const int MinPasswordLength = 12;
+
         public class Adm_Org_InstHandler : IRequestHandler<Adm_Org_InstUpd, Response>
         {
             private readonly INotificationMsg notification;
@@ -37,6 +42,14 @@ namespace User_Command.AdminOrg.InsertUpdate
             public async Task<Response> Handle(Adm_Org_InstUpd request, CancellationToken cancellationToken)
             {
                 Response response = new Response();
+                bool creating = request.Id == 0;
+                if (creating && (request.AdminPassword == null || request.AdminPassword.Length < MinPasswordLength))
+                {
+                    response.StatusCode = HttpStatusCode.BadRequest;
+                    response.ResponseStatus = false;
+                    response.ResponseObject = "AdminPassword is required (min " + MinPasswordLength + " characters)";
+                    return response;
+                }
                 try
                 {
                     string XMLproduct = GenericFunction.ClassToXML<List<OrgProdcut>>(request.OrgProdcut);
@@ -45,7 +58,7 @@ namespace User_Command.AdminOrg.InsertUpdate
                     param.Add("@Id", request.Id);
                     param.Add("@OrgName", request.OrgName);
                     param.Add("@OrgEmail", request.OrgEmail);
-                    param.Add("@Pwd", "123");
+                    param.Add("@Pwd", string.IsNullOrEmpty(request.AdminPassword) ? null : request.AdminPassword);
                     param.Add("@IsActive", request.IsActive);
                     param.Add("@ProductXML", XMLproduct);
                     param.Add("@IsFreshSetup", request.IsFreshSetup);

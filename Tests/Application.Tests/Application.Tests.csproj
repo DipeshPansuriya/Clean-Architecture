@@ -23,6 +23,8 @@
 		<ProjectReference Include="..\..\Login\Login_Command\Login_Command.csproj" />
 		<ProjectReference Include="..\..\Masters\Masters_Command\Masters_Command.csproj" />
 		<ProjectReference Include="..\..\Users\User_Command\User_Command.csproj" />
+		<ProjectReference Include="..\..\Users\API_User\API_Users.csproj" />
+		<ProjectReference Include="..\..\Login\API_Login\API_Login.csproj" />
 	</ItemGroup>
 
 </Project>
