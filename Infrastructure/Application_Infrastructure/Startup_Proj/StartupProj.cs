@@ -1,5 +1,6 @@
 ﻿using Application_Common;
 using Hangfire;
+using Hangfire.Dashboard;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Sinks.Email;
@@ -283,22 +285,24 @@ namespace Application_Infrastructure.Startup_Proj
         {
             app.UseExceptionHandler(new ExceptionHandlerOptions
             {
-                ExceptionHandler = (c) =>
-                {
-                    IExceptionHandlerFeature exception = c.Features.Get<IExceptionHandlerFeature>();
-                    HttpStatusCode statusCode = exception.Error.GetType().Name switch
-                    {
-                        "ArgumentException" => HttpStatusCode.BadRequest,
-                        _ => HttpStatusCode.ServiceUnavailable
-                    };
-
-                    c.Response.StatusCode = (int)statusCode;
-                    byte[] content = Encoding.UTF8.GetBytes($"Error [{exception.Error.Message}]");
-                    c.Response.Body.WriteAsync(content, 0, content.Length);
-
-                    return Task.CompletedTask;
-                }
+                ExceptionHandler = WriteErrorAsync
             });
+        }
+
+        /// <summary>Writes a generic error body. The exception text is logged, never returned to the caller.</summary>
+        public static async Task WriteErrorAsync(HttpContext c)
+        {
+            IExceptionHandlerFeature exception = c.Features.Get<IExceptionHandlerFeature>();
+            HttpStatusCode statusCode = exception?.Error is ArgumentException ? HttpStatusCode.BadRequest : HttpStatusCode.ServiceUnavailable;
+
+            if (exception?.Error != null)
+            {
+                c.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("ExceptionHandler").LogError(exception.Error, "Unhandled exception");
+            }
+
+            c.Response.StatusCode = (int)statusCode;
+            string message = statusCode == HttpStatusCode.BadRequest ? "Error [invalid request]" : "Error [service unavailable]";
+            await c.Response.WriteAsync(message);
         }
 
         public static void AddMiddleware(WebApplication app)
@@ -312,20 +316,23 @@ namespace Application_Infrastructure.Startup_Proj
             app.UseResponseCompression();
             app.UseHttpsRedirection();
             app.UseRouting();
+
+            // Cors must run before authentication/authorization so preflight requests are not rejected with 401
+            app.UseCors("CorsPolicy");
+
             app.UseAuthentication();
             app.UseAuthorization();
 
-            // Cors
-            app.UseCors("CorsPolicy");
-
             // Hangfire
-            app.UseHangfireDashboard();
             app.UseHangfireServer();
 
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
-                endpoints.MapHangfireDashboard("/hangfire");
+                endpoints.MapHangfireDashboard("/hangfire", new DashboardOptions
+                {
+                    Authorization = new[] { new HangfireDashboardAuthFilter() }
+                });
             });
         }
     }
