@@ -50,34 +50,25 @@ namespace User_Command.AdminOrg.InsertUpdate
                     response.ResponseObject = "AdminPassword is required (min " + MinPasswordLength + " characters)";
                     return response;
                 }
-                try
-                {
-                    string XMLproduct = GenericFunction.ClassToXML<List<OrgProdcut>>(request.OrgProdcut);
-                    DynamicParameters param = new();
+                string XMLproduct = GenericFunction.ClassToXML<List<OrgProdcut>>(request.OrgProdcut);
+                DynamicParameters param = new();
 
-                    param.Add("@Id", request.Id);
-                    param.Add("@OrgName", request.OrgName);
-                    param.Add("@OrgEmail", request.OrgEmail);
-                    param.Add("@Pwd", string.IsNullOrEmpty(request.AdminPassword) ? null : request.AdminPassword);
-                    param.Add("@IsActive", request.IsActive);
-                    param.Add("@ProductXML", XMLproduct);
-                    param.Add("@IsFreshSetup", request.IsFreshSetup);
+                param.Add("@Id", request.Id);
+                param.Add("@OrgName", request.OrgName);
+                param.Add("@OrgEmail", request.OrgEmail);
+                param.Add("@Pwd", string.IsNullOrEmpty(request.AdminPassword) ? null : request.AdminPassword);
+                param.Add("@IsActive", request.IsActive);
+                param.Add("@ProductXML", XMLproduct);
+                param.Add("@IsFreshSetup", request.IsFreshSetup);
 
-                    string? data = await dapper.ExecuteScalarAsync
-                        ("sp_AdminOrganization_InsertUpdate",
-                        param,
-                        System.Data.CommandType.StoredProcedure
-                        );
+                string? data = await dapper.ExecuteScalarAsync
+                    ("sp_AdminOrganization_InsertUpdate",
+                    param,
+                    System.Data.CommandType.StoredProcedure
+                    );
 
-                    response.ResponseStatus = true;
-                    response.ResponseObject = data;
-                }
-                catch (Exception ex)
-                {
-                    response.StatusCode = HttpStatusCode.BadRequest;
-                    response.ResponseStatus = false;
-                    response.ResponseObject = ex.Message + " ~ " + ex.InnerException;
-                }
+                response.ResponseStatus = true;
+                response.ResponseObject = data;
                 return response;
             }
         }
