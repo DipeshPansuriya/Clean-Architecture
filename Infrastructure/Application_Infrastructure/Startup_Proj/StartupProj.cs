@@ -2,6 +2,7 @@
 using Hangfire;
 using Hangfire.Dashboard;
 using Hangfire.SqlServer;
+using MailKit.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
@@ -12,8 +13,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Serilog;
+using Serilog.Formatting.Display;
 using Serilog.Sinks.Email;
 using System.IO.Compression;
 using System.Net;
@@ -118,24 +120,19 @@ namespace Application_Infrastructure.Startup_Proj
                 rollingInterval: RollingInterval.Day
                 )
             .WriteTo.Email(
-                new EmailConnectionInfo
+                new EmailSinkOptions
                 {
-                    FromEmail = "howard0@ethereal.email",
-                    ToEmail = "dipeshpansuriya@ymail.com",
-                    MailServer = APISetting.EmailConfiguration.SMTPAddress,
-                    NetworkCredentials = new NetworkCredential
-                    {
-                        UserName = APISetting.EmailConfiguration.UserId,
-                        Password = APISetting.EmailConfiguration.Password,
-                    },
-                    EnableSsl = APISetting.EmailConfiguration.SSL,
-                    IsBodyHtml = false,
+                    From = "howard0@ethereal.email",
+                    To = new List<string> { "dipeshpansuriya@ymail.com" },
+                    Host = APISetting.EmailConfiguration.SMTPAddress,
                     Port = APISetting.EmailConfiguration.Port,
-                    EmailSubject = "[{Level}] <{MachineName}> Log Email",
+                    Credentials = new NetworkCredential(APISetting.EmailConfiguration.UserId, APISetting.EmailConfiguration.Password),
+                    ConnectionSecurity = APISetting.EmailConfiguration.SSL ? SecureSocketOptions.StartTls : SecureSocketOptions.None,
+                    IsBodyHtml = false,
+                    Subject = new MessageTemplateTextFormatter("[{Level}] <{MachineName}> Log Email"),
+                    Body = new MessageTemplateTextFormatter("{Timestamp:yyyy-MM-dd HH:mm} [{Level}] <{MachineName}> {Message}{NewLine}{Exception}"),
                 },
-                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm} [{Level}] <{MachineName}> {Message}{NewLine}{Exception}",
-                restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Error,
-                mailSubject: "[{Level}] <{MachineName}> Log Email"
+                restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Error
                 )
             .WriteTo.Console(
                 outputTemplate: "{NewLine}{Timestamp:o} {NewLine}" +
@@ -161,18 +158,9 @@ namespace Application_Infrastructure.Startup_Proj
                     Type = SecuritySchemeType.ApiKey,
                     Scheme = "Bearer"
                 });
-                c.AddSecurityRequirement(new OpenApiSecurityRequirement
+                c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
                 {
-                    { new OpenApiSecurityScheme
-                    {
-                        Reference = new OpenApiReference
-                        {
-                            Type = ReferenceType.SecurityScheme,
-                            Id = "Bearer"
-                        }
-                    },
-                        new string[] { }
-                  }
+                    { new OpenApiSecuritySchemeReference("Bearer", document), new List<string>() }
                 });
             });
         }
@@ -281,7 +269,7 @@ namespace Application_Infrastructure.Startup_Proj
             builder.Services.AddMemoryCache();
 
             // Redis Caching
-            builder.Services.AddDistributedRedisCache(options =>
+            builder.Services.AddStackExchangeRedisCache(options =>
             {
                 options.Configuration = APISetting.CacheConfiguration.CacheURL;
             });
