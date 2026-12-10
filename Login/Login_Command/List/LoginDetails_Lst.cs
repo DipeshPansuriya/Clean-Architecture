@@ -4,6 +4,7 @@ using Application_Core.Repositories;
 using Dapper;
 using Login_Command.Model;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Net;
 
@@ -11,7 +12,10 @@ namespace Login_Command.List
 {
     public class LoginDetails_Lst : IRequest<Response>
     {
+        [Required, EmailAddress, StringLength(256)]
         public string LoginEmail { get; set; }
+
+        [Required, StringLength(256)]
         public string Password { get; set; }
 
         public class LoginDetailsHandler : IRequestHandler<LoginDetails_Lst, Response>
@@ -32,63 +36,54 @@ namespace Login_Command.List
                 {
                     ResponseStatus = false
                 };
-                try
+                DynamicParameters param = new();
+                param.Add("@LoginEmail", request.LoginEmail);
+                param.Add("@LoginPassword", request.Password);
+
+                string? loginisexists = await dapper.ExecuteScalarAsync
+                    ("usp_CheckLogin",
+                    param,
+                    System.Data.CommandType.StoredProcedure);
+
+                if (string.IsNullOrEmpty(loginisexists))
                 {
-                    DynamicParameters param = new();
-                    param.Add("@LoginEmail", request.LoginEmail);
-                    param.Add("@LoginPassword", request.Password);
+                    UserInfo? userInfo = (await dapper.GetDataListAsync<UserInfo>
+                         ("usp_LoginHeader",
+                         param,
+                         System.Data.CommandType.StoredProcedure)).FirstOrDefault();
 
-                    string? loginisexists = await dapper.ExecuteScalarAsync
-                        ("usp_CheckLogin",
-                        param,
-                        System.Data.CommandType.StoredProcedure);
-
-                    if (string.IsNullOrEmpty(loginisexists))
+                    if (userInfo != null)
                     {
-                        UserInfo? userInfo = (await dapper.GetDataListAsync<UserInfo>
-                             ("usp_LoginHeader",
-                             param,
-                             System.Data.CommandType.StoredProcedure)).FirstOrDefault();
+                        param = new DynamicParameters();
+                        param.Add("@UserId", userInfo.UserId);
+                        param.Add("@CompanyId", userInfo.CompanyId);
+                        param.Add("@BranchId", userInfo.BranchId);
 
-                        if (userInfo != null)
+                        DataSet ds = await dapper.GetDataSetAsync("usp_LoginDetail",
+                            param,
+                            System.Data.CommandType.StoredProcedure);
+                        userInfo.ParentMenu = GenericFunction.TableToList<UserRightDtl>(ds.Tables[0]).ToList();
+                        List<UserRightDtl> lstchld = GenericFunction.TableToList<UserRightDtl>(ds.Tables[1]).ToList();
+                        foreach (UserRightDtl item in userInfo.ParentMenu)
                         {
-                            param = new DynamicParameters();
-                            param.Add("@UserId", userInfo.UserId);
-                            param.Add("@CompanyId", userInfo.CompanyId);
-                            param.Add("@BranchId", userInfo.BranchId);
-
-                            DataSet ds = await dapper.GetDataSetAsync("usp_LoginDetail",
-                                param,
-                                System.Data.CommandType.StoredProcedure);
-                            userInfo.ParentMenu = GenericFunction.TableToList<UserRightDtl>(ds.Tables[0]).ToList();
-                            List<UserRightDtl> lstchld = GenericFunction.TableToList<UserRightDtl>(ds.Tables[1]).ToList();
-                            foreach (UserRightDtl item in userInfo.ParentMenu)
+                            List<UserRightDtl> childmenu = lstchld.Where(x => x.ParentMenuId == item.MenuId).ToList();
+                            if (childmenu.Count > 0)
                             {
-                                List<UserRightDtl> childmenu = lstchld.Where(x => x.ParentMenuId == item.MenuId).ToList();
-                                if (childmenu.Count > 0)
-                                {
-                                    item.ChildMenu = childmenu;
-                                }
+                                item.ChildMenu = childmenu;
                             }
-                            //userInfo.userBranchDtls = GenericFunction.TableToList<UserBranchDtl>(ds.Tables[0]);
-                            //userInfo.userBranchDtls = (await dapper.GetDataListAsync<UserBranchDtl>
-                            //("usp_LoginDetail",
-                            //    param,
-                            //    System.Data.CommandType.StoredProcedure)).ToList();
                         }
-                        response.ResponseStatus = true;
-                        response.ResponseObject = userInfo;
+                        //userInfo.userBranchDtls = GenericFunction.TableToList<UserBranchDtl>(ds.Tables[0]);
+                        //userInfo.userBranchDtls = (await dapper.GetDataListAsync<UserBranchDtl>
+                        //("usp_LoginDetail",
+                        //    param,
+                        //    System.Data.CommandType.StoredProcedure)).ToList();
                     }
-                    else
-                    {
-                        response.ResponseObject = loginisexists;
-                    }
+                    response.ResponseStatus = true;
+                    response.ResponseObject = userInfo;
                 }
-                catch (Exception ex)
+                else
                 {
-                    response.StatusCode = HttpStatusCode.BadRequest;
-                    response.ResponseStatus = false;
-                    response.ResponseObject = ex.Message + " ~ " + ex.InnerException;
+                    response.ResponseObject = loginisexists;
                 }
                 return response;
             }

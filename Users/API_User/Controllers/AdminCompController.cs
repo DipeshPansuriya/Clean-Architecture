@@ -1,4 +1,6 @@
 ﻿using Application_Common;
+using Application_Core.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using User_Command.AdminComp.Delete;
 using User_Command.AdminComp.InsertUpdate;
@@ -9,6 +11,7 @@ namespace API_Users.Controllers
 {
     public class AdminCompController : BaseController<AdminCompController>
     {
+        [Authorize(Policy = AuthPolicies.OrgAdmin)]
         [HttpPost]
         public async Task<ActionResult<Response>> CreateUpdate([FromBody] Adm_Comp_InstUpd cmd)
         {
@@ -75,6 +78,7 @@ namespace API_Users.Controllers
             return BadRequest(res);
         }
 
+        [Authorize(Policy = AuthPolicies.OrgAdmin)]
         [HttpPut]
         public async Task<ActionResult<Response>> Delete([FromBody] Adm_Comp_Del cmd)
         {

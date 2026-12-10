@@ -1,7 +1,9 @@
 ﻿using Application_Common;
 using Application_Core;
 using Application_Core.Repositories;
+using Dapper;
 using Microsoft.Extensions.Logging;
+using System.Data;
 
 namespace Application_Infrastructure
 {
@@ -20,10 +22,16 @@ namespace Application_Infrastructure
         {
             try
             {
-                string Query = "Insert Into APIRequest(Scheme, Path, QueryString, Userid, Request, RequestDate) Values (N'" + Scheme + "', N'" + Path + "', N'" + QueryString + "', N'" + Userid + "', N'" + Request.Replace("'", "''") + "', GETDATE()); SELECT CAST(SCOPE_IDENTITY() as int)";
+                const string Query = "Insert Into APIRequest(Scheme, Path, QueryString, Userid, Request, RequestDate) Values (@Scheme, @Path, @QueryString, @Userid, @Request, GETDATE()); SELECT CAST(SCOPE_IDENTITY() as int)";
 
-                string id = "0";
-                id = await dapper.ExecuteScalarAsync(Query, null, System.Data.CommandType.Text, APISetting.LogDBConnection);
+                DynamicParameters param = new DynamicParameters();
+                param.Add("Scheme", Scheme, DbType.String);
+                param.Add("Path", Path, DbType.String);
+                param.Add("QueryString", LogRedactor.Redact(QueryString), DbType.String);
+                param.Add("Userid", ParseUserId(Userid), DbType.Int32);
+                param.Add("Request", LogRedactor.Redact(Request), DbType.String);
+
+                string id = await dapper.ExecuteScalarAsync(Query, param, CommandType.Text, APISetting.LogDBConnection);
                 return int.Parse(id);
             }
             catch (Exception ex)
@@ -37,19 +45,25 @@ namespace Application_Infrastructure
         {
             try
             {
-                bool res = Response.Contains("ResponseStatus\": true,") == true ? true : false;
-                if (res == false)
-                {
-                    res = Response.Contains("ResponseStatus\":true,") == true ? true : false;
-                }
+                bool res = Response.Contains("ResponseStatus\": true,") || Response.Contains("ResponseStatus\":true,");
 
-                string Query = "Insert Into APIResponse(Response, RequestId, ResponseDate, ReponseStatus,  UserId) Values (N'" + Response.Replace("'", "''") + "', N'" + RequestId + "', GETDATE(), N'" + res.ToString() + "', N'" + Userid + "'); SELECT CAST(SCOPE_IDENTITY() as int)";
-                await dapper.ExecuteScalarAsync(Query, null, System.Data.CommandType.Text, APISetting.LogDBConnection);
+                const string Query = "Insert Into APIResponse(Response, RequestId, ResponseDate, ReponseStatus,  UserId) Values (@Response, @RequestId, GETDATE(), @ReponseStatus, @UserId); SELECT CAST(SCOPE_IDENTITY() as int)";
+
+                DynamicParameters param = new DynamicParameters();
+                param.Add("Response", LogRedactor.Redact(Response), DbType.String);
+                param.Add("RequestId", RequestId, DbType.Int32);
+                param.Add("ReponseStatus", res, DbType.Boolean);
+                param.Add("UserId", ParseUserId(Userid), DbType.Int32);
+
+                await dapper.ExecuteScalarAsync(Query, param, CommandType.Text, APISetting.LogDBConnection);
             }
             catch (Exception ex)
             {
                 logger.LogError(ex.Message);
             }
         }
+
+        // The log tables store the user id as int; anything non-numeric is stored as NULL, never as SQL text.
+        private static int? ParseUserId(string userid) => int.TryParse(userid, out int id) ? id : null;
     }
 }

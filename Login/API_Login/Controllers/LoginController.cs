@@ -20,12 +20,17 @@ namespace API_Login.Controllers
                 res = await Mediator.Send(cmd);
                 if (res.ResponseStatus)
                 {
-                    JWTHandler jWTHandler = new JWTHandler();
-
-                    string tokenString = jWTHandler.GenerateJSONWebToken();
-
                     UserInfo data = GenericFunction.ObjectToClass<UserInfo>(res.ResponseObject);
-                    data.Token = tokenString;
+                    if (data == null || data.UserId <= 0 || data.OrgProdId <= 0)
+                    {
+                        // No user/tenant found: never issue a token.
+                        res.ResponseStatus = false;
+                        res.ResponseObject = "Invalid login";
+                        res.StatusCode = System.Net.HttpStatusCode.BadRequest;
+                        return BadRequest(res);
+                    }
+
+                    data.Token = new JWTHandler().GenerateJSONWebToken(data);
                     res.ResponseObject = data;
                     return Ok(res);
                 }

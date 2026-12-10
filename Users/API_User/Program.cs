@@ -44,7 +44,6 @@ if (builder.Environment.IsDevelopment())
 }
 
 StartupProj.AddGenricApp(app);
-StartupProj.AddMiddleware(app);
 
 using (IServiceScope scope = app.Services.CreateScope())
 {
@@ -59,7 +58,20 @@ using (IServiceScope scope = app.Services.CreateScope())
 
     await mediator.Send(new Prod_InstUpd { }, CancellationToken.None);
 
-    await mediator.Send(new Adm_Org_InstUpd { Id = 0, OrgName = "Softexim", OrgEmail = "SofteximAdmin@sfotexim.com", IsActive = true, IsFreshSetup = true, OrgProdcut = orgProdcut }, CancellationToken.None);
+    // First admin password comes from the environment (AppSettings__SeedAdminPassword); no known default, no seed without it.
+    string? seedPassword = builder.Configuration["AppSettings:SeedAdminPassword"];
+    if (string.IsNullOrWhiteSpace(seedPassword))
+    {
+        app.Logger.LogWarning("AppSettings__SeedAdminPassword is not set: initial org seed skipped");
+    }
+    else
+    {
+        Response seed = await mediator.Send(new Adm_Org_InstUpd { Id = 0, OrgName = "Softexim", OrgEmail = "SofteximAdmin@sfotexim.com", IsActive = true, IsFreshSetup = true, OrgProdcut = orgProdcut, AdminPassword = seedPassword }, CancellationToken.None);
+        if (!seed.ResponseStatus)
+        {
+            app.Logger.LogWarning("Initial org seed was not applied (see handler response)");
+        }
+    }
 }
 
 app.Run();

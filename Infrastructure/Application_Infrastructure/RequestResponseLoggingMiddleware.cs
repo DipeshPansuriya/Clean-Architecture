@@ -1,4 +1,5 @@
-﻿using Application_Core;
+using Application_Core;
+using Application_Core.Security;
 using Microsoft.AspNetCore.Http;
 using System.Text;
 
@@ -6,6 +7,11 @@ namespace Application_Infrastructure
 {
     public class RequestResponseLoggingMiddleware
     {
+        /// <summary>Longest request or response text stored in the log DB; the rest is cut and marked.</summary>
+        public const int MaxLoggedChars = 64 * 1024;
+
+        private const string TruncatedMarker = "...[truncated]";
+
         private readonly RequestDelegate _next;
 
         public RequestResponseLoggingMiddleware(RequestDelegate next)
@@ -15,71 +21,67 @@ namespace Application_Infrastructure
 
         public async Task Invoke(HttpContext context, IResponse_Request response_request)
         {
-            //First, get the incoming request
             string request = await FormatRequest(context.Request);
             string Scheme = context.Request.Scheme;
             string Host = context.Request.Host + context.Request.Path;
             string QueryString = context.Request.QueryString.ToString();
+            string? userId = context.User?.FindFirst(AppClaims.UserId)?.Value;
 
-            //TODO: Save log to chosen datastore
-            int requestid = await response_request.RequestSaveAsync(Scheme, Host, QueryString, null, request);
+            int requestid = await response_request.RequestSaveAsync(Scheme, Host, QueryString, userId!, request);
 
             //Copy a pointer to the original response body stream
             Stream originalBodyStream = context.Response.Body;
 
-            //Create a new memory stream...
             using (MemoryStream responseBody = new MemoryStream())
             {
-                //...and use that for the temporary response body
                 context.Response.Body = responseBody;
+                try
+                {
+                    await _next(context);
 
-                //Continue down the Middleware pipeline, eventually returning to this class
-                await _next(context);
-
-                //Format the response from the server
-                string response = await FormatResponse(context.Response);
-
-                //TODO: Save log to chosen datastore
-                await response_request.ResponseSaveAsync(null, response, requestid);
-                //Copy the contents of the new memory stream (which contains the response) to the original stream, which is then returned to the client.
-                await responseBody.CopyToAsync(originalBodyStream);
+                    string response = await FormatResponse(context.Response);
+                    await response_request.ResponseSaveAsync(userId!, response, requestid);
+                    await responseBody.CopyToAsync(originalBodyStream);
+                }
+                finally
+                {
+                    context.Response.Body = originalBodyStream;
+                }
             }
         }
 
-        private async Task<string> FormatRequest(HttpRequest request)
+        // Reads at most MaxLoggedChars characters; works for chunked bodies (no Content-Length) and leaves the stream at 0 for the app.
+        private static async Task<string> FormatRequest(HttpRequest request)
         {
-            //This line allows us to set the reader for the request back at the beginning of its stream.
             request.EnableBuffering();
-
-            //We now need to read the request stream.  First, we create a new byte[] with the same length as the request stream...
-            byte[] buffer = new byte[Convert.ToInt32(request.ContentLength)];
-
-            //...Then we copy the entire request stream into the new buffer.
-            await request.Body.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false);
-
-            //We convert the byte[] into a string using UTF8 encoding...
-            string bodyAsText = Encoding.UTF8.GetString(buffer);
-
+            string text = await ReadBounded(request.Body);
             request.Body.Position = 0;
-
-            //return $"{request.Scheme} {request.Host}{request.Path} {request.QueryString} {bodyAsText}";
-            return $"{bodyAsText}";
+            return text;
         }
 
-        private async Task<string> FormatResponse(HttpResponse response)
+        private static async Task<string> FormatResponse(HttpResponse response)
         {
-            //We need to read the response stream from the beginning...
             response.Body.Seek(0, SeekOrigin.Begin);
-
-            //...and copy it into a string
-            string text = await new StreamReader(response.Body).ReadToEndAsync();
-
-            //We need to reset the reader for the response so that the client can read it.
+            string text = await ReadBounded(response.Body);
             response.Body.Seek(0, SeekOrigin.Begin);
+            return text;
+        }
 
-            //Return the string for the response, including the status code (e.g. 200, 404, 401, etc.)
-            //return $"{response.StatusCode}‡ {text}";
-            return $"{text}";
+        private static async Task<string> ReadBounded(Stream stream)
+        {
+            using StreamReader reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
+            char[] buffer = new char[MaxLoggedChars + 1];
+            int total = 0;
+            while (total < buffer.Length)
+            {
+                int read = await reader.ReadAsync(buffer, total, buffer.Length - total);
+                if (read == 0)
+                {
+                    break;
+                }
+                total += read;
+            }
+            return total > MaxLoggedChars ? new string(buffer, 0, MaxLoggedChars) + TruncatedMarker : new string(buffer, 0, total);
         }
     }
 }

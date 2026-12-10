@@ -46,3 +46,13 @@ environment variables (ASP.NET Core maps `__` to `:`) and refuses to start if an
 
 For local development you may instead put them in `appsettings.Local.json` (git-ignored); environment
 variables still take precedence.
+
+## Security configuration (environment variables, never in source)
+Required at startup: `AppSettings__UserDBConnection`, `AppSettings__MasterDBConnection`, `AppSettings__LogDBConnection`, `AppSettings__HangfireDBConnection`, `AppSettings__EmailConfiguration__Password`, `AppSettings__Jwt__Key` (at least 32 bytes).
+
+Optional / per feature:
+- `AppSettings__Jwt__Audience` (default `<Issuer>-api`; must differ from the issuer).
+- `AppSettings__CORSAllowOrigin` comma-separated origins. Empty = no cross-origin caller allowed (any origin only in Development).
+- `AppSettings__Authorization__PlatformAdminRole` (default `PlatformAdmin`: org signup, Hangfire dashboard) and `AppSettings__Authorization__OrgAdminRole` (default `Admin`: write actions inside the caller's own org). A user gets the role claim from the role names of their rights at login.
+- `AppSettings__SeedAdminPassword`: first admin password for the initial org seed in the Users API (min 12 characters). Not set = seed skipped.
+- `AppSettings__Crypto__Key`, `AppSettings__Crypto__IV` (IV falls back to Key), `AppSettings__Crypto__DefaultKey`, `AppSettings__Crypto__DefaultIV`, `AppSettings__Crypto__TosUserId`, `AppSettings__Crypto__TosPassword`: used by `GenericFunction.key / IVKey / TosCrendentials`. Existing encrypted data stays readable only if the same values are supplied.
