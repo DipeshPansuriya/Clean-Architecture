@@ -1,0 +1,50 @@
+# Gate G5. Fails when a workflow has no top-level permissions, uses an action that is not
+# pinned to a 40-hex SHA, or interpolates ${{ }} inside a run: line. Shell only, no third-party action.
+name: Workflow hygiene
+
+on:
+  pull_request:
+    paths: [".github/workflows/**"]
+  push:
+    branches: [main]
+    paths: [".github/workflows/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-hygiene:
+    name: workflow-hygiene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check workflows
+        shell: bash
+        run: |
+          python3 -I - <<'PYEOF'
+          import glob, re, sys
+          fail = 0
+          PRT = "pull_request" + "_target"  # split so this file does not flag itself
+          for f in sorted(glob.glob(".github/workflows/*.y*ml")):
+              lines = open(f, encoding="utf-8").read().splitlines()
+              if not any(re.match(r"permissions:", l) for l in lines):
+                  print("NO top-level permissions:", f); fail = 1
+              in_run = False
+              for n, l in enumerate(lines, 1):
+                  m = re.match(r"\s*-?\s*uses:\s*(\S+)", l)
+                  if m and not m.group(1).startswith(("./", "docker://")):
+                      if not re.search(r"@[0-9a-f]{40}$", m.group(1)):
+                          print("UNPINNED action %s:%d %s" % (f, n, m.group(1))); fail = 1
+                  if re.match(r"\s*-?\s*run:", l):
+                      in_run = True
+                  elif re.match(r"\s*-\s*(name|uses):", l):
+                      in_run = False
+                  if in_run and re.search(r"\$\{\{\s*(github\.event|github\.head_ref|inputs)", l):
+                      print("EXPRESSION in run: %s:%d (pass it through env:)" % (f, n)); fail = 1
+                  if PRT in l and not l.lstrip().startswith("#"):
+                      print("%s %s:%d: review by hand" % (PRT, f, n)); fail = 1
+          sys.exit(fail)
+          PYEOF
