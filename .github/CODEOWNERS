@@ -1,0 +1,20 @@
+# Gate G7. A single maintainer cannot self-approve, so the ruleset asks for a PR
+# but zero approvals; ownership is declared so code-owner review can be switched on later.
+*                         @DipeshPansuriya
+
+# Security-sensitive surfaces
+/.github/                 @DipeshPansuriya
+/SECURITY.md              @DipeshPansuriya
+
+# Dependency and build manifests
+/Directory.Build.props    @DipeshPansuriya
+/Directory.Packages.props @DipeshPansuriya
+*.csproj                  @DipeshPansuriya
+
+# Auth, crypto and tenant code
+/Infrastructure/Application_Common/Encrypt_Decrypt.cs          @DipeshPansuriya
+/Infrastructure/Application_Common/GenericFunction.cs          @DipeshPansuriya
+/Infrastructure/Application_Infrastructure/JWTAddExtension.cs  @DipeshPansuriya
+/Infrastructure/Application_Infrastructure/Security/           @DipeshPansuriya
+/Infrastructure/Application_Infrastructure/Startup_Proj/       @DipeshPansuriya
+/Login/                   @DipeshPansuriya

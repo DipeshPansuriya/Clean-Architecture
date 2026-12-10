@@ -412,3 +412,21 @@ ASALocalRun/
 
 # Local secrets override (row 180) - never committed
 appsettings.Local.json
+
+# Gate G3 baseline (ADR 0030)
+.env
+.env.*
+!.env.example
+!.env.example.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.log
+*.pyc
+__pycache__/
+**/Logs/
