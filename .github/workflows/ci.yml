@@ -41,6 +41,6 @@ jobs:
       - name: Test
         run: dotnet test Tests/Application.Tests --no-build --configuration Release --logger "trx;LogFileName=test-results.trx"
 
-      # Report only: SQLitePCLRaw.lib.e_sqlite3 has no patched release yet, so this step must not fail the build.
+      # Report only: keeps the build green while a transitive advisory may still wait for an upstream fix.
       - name: Vulnerable packages (report)
         run: dotnet list Application.sln package --vulnerable --include-transitive
