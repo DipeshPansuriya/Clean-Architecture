@@ -8,7 +8,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Dapper" Version="2.1.100" />
-		<PackageReference Include="MediatR" Version="12.5.0" />
+		<PackageReference Include="MediatR" Version="15.0.0" />
 		<PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.16" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
 	</ItemGroup>

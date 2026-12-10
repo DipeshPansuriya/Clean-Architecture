@@ -9,7 +9,7 @@
 	<ItemGroup>
 		<PackageReference Include="AutoMapper" Version="17.0.0" />
 		<PackageReference Include="FluentValidation" Version="12.2.0" />
-		<PackageReference Include="MediatR" Version="12.5.0" />
+		<PackageReference Include="MediatR" Version="15.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>
