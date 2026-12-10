@@ -40,6 +40,5 @@ if (builder.Environment.IsDevelopment())
 }
 
 StartupProj.AddGenricApp(app);
-StartupProj.AddMiddleware(app);
 
 app.Run();

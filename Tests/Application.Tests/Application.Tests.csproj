@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+		<EnableWindowsTargeting>true</EnableWindowsTargeting>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+		<PackageReference Include="xunit" Version="2.9.3" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Infrastructure\Application_Infrastructure\Application_Infrastructure.csproj" />
+		<ProjectReference Include="..\..\Login\Login_Command\Login_Command.csproj" />
+		<ProjectReference Include="..\..\Masters\Masters_Command\Masters_Command.csproj" />
+		<ProjectReference Include="..\..\Users\User_Command\User_Command.csproj" />
+		<ProjectReference Include="..\..\Users\API_User\API_Users.csproj" />
+		<ProjectReference Include="..\..\Login\API_Login\API_Login.csproj" />
+	</ItemGroup>
+
+
+	<ItemGroup>
+		<!-- Security pins for the net10 test host (patched versions of vulnerable transitive packages). -->
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+		<!-- AutoMapper 16 pulls IdentityModel 8.14 on net10; keep the Jwt handler on the same family so tokens can be written in tests. -->
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.14.0" />
+	</ItemGroup>
+
+</Project>
