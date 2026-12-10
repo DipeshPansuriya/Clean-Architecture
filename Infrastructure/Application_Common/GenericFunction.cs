@@ -198,21 +198,36 @@ namespace Application_Common
             // return Json;
         }
 
+        // Secrets come from the environment (AppSettings__Crypto__*), never from source. Missing value = clear error naming the variable.
+        private static string Require(string? value, string envName)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                throw new InvalidOperationException("Missing configuration - set environment variable: " + envName);
+            }
+            return value;
+        }
+
+        private static string CryptoKey => Require(APISetting.Crypto?.Key, "AppSettings__Crypto__Key");
+
+        // Legacy data was encrypted with IV == Key, so IV falls back to Key when not set separately.
+        private static string CryptoIV => Require(string.IsNullOrEmpty(APISetting.Crypto?.IV) ? APISetting.Crypto?.Key : APISetting.Crypto.IV, "AppSettings__Crypto__IV");
+
         public static string key(string Key)
         {
             if (Key == "CMkey")
             {
-                return "OMS1@2020#^@El@K";
+                return Require(APISetting.Crypto?.DefaultKey, "AppSettings__Crypto__DefaultKey");
             }
             else
             {
                 try
                 {
-                    return JsonConvert.DeserializeObject<string>(Encrypt_Decrypt.DecryptString(Key, "GNW1@@El@K#^2020", "GNW1@@El@K#^2020"));
+                    return JsonConvert.DeserializeObject<string>(Encrypt_Decrypt.DecryptString(Key, CryptoKey, CryptoIV));
                 }
                 catch
                 {
-                    return Encrypt_Decrypt.DecryptString(Key, "GNW1@@El@K#^2020", "GNW1@@El@K#^2020");
+                    return Encrypt_Decrypt.DecryptString(Key, CryptoKey, CryptoIV);
                 }
             }
         }
@@ -221,17 +236,17 @@ namespace Application_Common
         {
             if (Key == "CMkey")
             {
-                return "OMS1@2020#^@El@K";
+                return Require(APISetting.Crypto?.DefaultIV, "AppSettings__Crypto__DefaultIV");
             }
             else
             {
                 try
                 {
-                    return JsonConvert.DeserializeObject<string>(Encrypt_Decrypt.DecryptString(Key, "GNW1@@El@K#^2020", "GNW1@@El@K#^2020"));
+                    return JsonConvert.DeserializeObject<string>(Encrypt_Decrypt.DecryptString(Key, CryptoKey, CryptoIV));
                 }
                 catch
                 {
-                    return Encrypt_Decrypt.DecryptString(Key, "GNW1@@El@K#^2020", "GNW1@@El@K#^2020");
+                    return Encrypt_Decrypt.DecryptString(Key, CryptoKey, CryptoIV);
                 }
             }
         }
@@ -241,11 +256,11 @@ namespace Application_Common
             string value = "";
             if (input == "TOS_UsrId")
             {
-                value = "tosxml";
+                value = Require(APISetting.Crypto?.TosUserId, "AppSettings__Crypto__TosUserId");
             }
             if (input == "TOS_Password")
             {
-                value = "tosgnw^!23";
+                value = Require(APISetting.Crypto?.TosPassword, "AppSettings__Crypto__TosPassword");
             }
             return value;
         }

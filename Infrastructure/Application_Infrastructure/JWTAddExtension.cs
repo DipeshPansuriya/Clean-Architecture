@@ -1,4 +1,5 @@
 ﻿using Application_Common;
+using Application_Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,23 +13,32 @@ namespace Application_Infrastructure
         public static void AddJwtAuthentication(this IServiceCollection services,
             IConfigurationBuilder builder)
         {
+            services.AddAppAuthorization();
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuer = true, // validate the server
-                        ValidateAudience = true, // Validate the recipient of token is authorized to receive
-                        ValidateLifetime = true, // Check if token is not expired and the signing key of the issuer is valid
-                        ValidateIssuerSigningKey = true, // Validate signature of the token
-
-                        //Issuer and audience values are same as defined in generating Token
-                        ValidIssuer = APISetting.Jwt.Issuer, // stored in appsetting file
-                        ValidAudience = APISetting.Jwt.Issuer, // stored in appsetting file
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(APISetting.Jwt.Key)) // stored in appsetting file
-                    };
+                    options.TokenValidationParameters = BuildValidationParameters(APISetting.Jwt);
                 });
+        }
+
+        /// <summary>Strict validation: signature, issuer, a distinct audience, lifetime (1 min skew), HS256 only.</summary>
+        public static TokenValidationParameters BuildValidationParameters(Jwt jwt)
+        {
+            return new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                RequireExpirationTime = true,
+                RequireSignedTokens = true,
+                ClockSkew = TimeSpan.FromMinutes(1),
+                ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+                ValidIssuer = jwt.Issuer,
+                ValidAudience = jwt.EffectiveAudience,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            };
         }
     }
 }

@@ -13,12 +13,38 @@
         public static CacheSetting CacheConfiguration { get; set; }
         public static string XMLFilePath { get; set; }
         public static Jwt Jwt { get; set; }
+        public static AuthorizationSetting Authorization { get; set; } = new AuthorizationSetting();
+        public static CryptoSetting Crypto { get; set; } = new CryptoSetting();
     }
 
     public class Jwt
     {
         public string Key { get; set; }
         public string Issuer { get; set; }
+        public string Audience { get; set; }
+
+        /// <summary>Audience used for signing and validation. Distinct from the issuer unless configured.</summary>
+        public string EffectiveAudience => string.IsNullOrWhiteSpace(Audience) ? Issuer + "-api" : Audience;
+    }
+
+    public class AuthorizationSetting
+    {
+        public string PlatformAdminRole { get; set; } = "PlatformAdmin";
+        public string OrgAdminRole { get; set; } = "Admin";
+    }
+
+    /// <summary>
+    /// Values come from the environment (AppSettings__Crypto__*), never from code or appsettings.json.
+    /// IV falls back to Key because the legacy data was encrypted with Key == IV.
+    /// </summary>
+    public class CryptoSetting
+    {
+        public string Key { get; set; }
+        public string IV { get; set; }
+        public string DefaultKey { get; set; }
+        public string DefaultIV { get; set; }
+        public string TosUserId { get; set; }
+        public string TosPassword { get; set; }
     }
 
     public class EmailConfiguration
