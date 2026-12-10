@@ -1,8 +1,8 @@
 # ASP.NET Core WebApi - Clean Architecture
-An Implementation of Clean Architecture with ASP.NET 5 WebApi.
+An Implementation of Clean Architecture with ASP.NET Core 10 WebApi (.NET 10, LTS).
 
 ## Technologies
-- ASP.NET 5 WebApi
+- ASP.NET Core 10 WebApi (net10.0, needs the .NET 10 SDK)
 - REST Standards
 - MS SQL 
 
