@@ -9,9 +9,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
 		<PackageReference Include="xunit" Version="2.9.3" />
-		<PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -30,9 +30,9 @@
 
 	<ItemGroup>
 		<!-- Security pins for the net10 test host (patched versions of vulnerable transitive packages). -->
-		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
 		<!-- AutoMapper 16 pulls IdentityModel 8.14 on net10; keep the Jwt handler on the same family so tokens can be written in tests. -->
-		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.14.0" />
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
 	</ItemGroup>
 
 </Project>
