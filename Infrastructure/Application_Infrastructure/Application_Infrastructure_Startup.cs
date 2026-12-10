@@ -3,10 +3,12 @@ using Application_Core.Background;
 using Application_Core.Cache;
 using Application_Core.Notification;
 using Application_Core.Repositories;
+using Application_Core.Security;
 using Application_Infrastructure.Background;
 using Application_Infrastructure.Cache;
 using Application_Infrastructure.Notificaion;
 using Application_Infrastructure.Repositories;
+using Application_Infrastructure.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,6 +26,8 @@ namespace Application_Infrastructure
             services.AddScoped<NotificationMsg>();
             services.AddTransient(typeof(IDapper<>), typeof(Dapper<>));
             services.AddScoped<IResponse_Request, Response_Request>();
+            services.AddScoped<ICurrentUser, CurrentUser>();
+            services.AddExceptionBehavior();
 
             return services;
         }

@@ -3,6 +3,7 @@ using Application_Core.Notification;
 using Application_Core.Repositories;
 using Dapper;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 
 namespace User_Command.AdminOrg.InsertUpdate
@@ -15,11 +16,20 @@ namespace User_Command.AdminOrg.InsertUpdate
     public class Adm_Org_InstUpd : IRequest<Response>
     {
         public int Id { get; set; } = 0;
+        [Required, StringLength(200)]
         public string OrgName { get; set; }
+
+        [Required, EmailAddress, StringLength(256)]
         public string OrgEmail { get; set; }
         public bool IsActive { get; set; } = true;
         public List<OrgProdcut> OrgProdcut { get; set; }
         public bool IsFreshSetup { get; set; }
+
+        /// <summary>Initial admin password. Required when creating an org; never defaulted.</summary>
+        [StringLength(256)]
+        public string? AdminPassword { get; set; }
+
+        public const int MinPasswordLength = 12;
 
         public class Adm_Org_InstHandler : IRequestHandler<Adm_Org_InstUpd, Response>
         {
@@ -37,34 +47,33 @@ namespace User_Command.AdminOrg.InsertUpdate
             public async Task<Response> Handle(Adm_Org_InstUpd request, CancellationToken cancellationToken)
             {
                 Response response = new Response();
-                try
-                {
-                    string XMLproduct = GenericFunction.ClassToXML<List<OrgProdcut>>(request.OrgProdcut);
-                    DynamicParameters param = new();
-
-                    param.Add("@Id", request.Id);
-                    param.Add("@OrgName", request.OrgName);
-                    param.Add("@OrgEmail", request.OrgEmail);
-                    param.Add("@Pwd", "123");
-                    param.Add("@IsActive", request.IsActive);
-                    param.Add("@ProductXML", XMLproduct);
-                    param.Add("@IsFreshSetup", request.IsFreshSetup);
-
-                    string? data = await dapper.ExecuteScalarAsync
-                        ("sp_AdminOrganization_InsertUpdate",
-                        param,
-                        System.Data.CommandType.StoredProcedure
-                        );
-
-                    response.ResponseStatus = true;
-                    response.ResponseObject = data;
-                }
-                catch (Exception ex)
+                bool creating = request.Id == 0;
+                if (creating && (request.AdminPassword == null || request.AdminPassword.Length < MinPasswordLength))
                 {
                     response.StatusCode = HttpStatusCode.BadRequest;
                     response.ResponseStatus = false;
-                    response.ResponseObject = ex.Message + " ~ " + ex.InnerException;
+                    response.ResponseObject = "AdminPassword is required (min " + MinPasswordLength + " characters)";
+                    return response;
                 }
+                string XMLproduct = GenericFunction.ClassToXML<List<OrgProdcut>>(request.OrgProdcut);
+                DynamicParameters param = new();
+
+                param.Add("@Id", request.Id);
+                param.Add("@OrgName", request.OrgName);
+                param.Add("@OrgEmail", request.OrgEmail);
+                param.Add("@Pwd", string.IsNullOrEmpty(request.AdminPassword) ? null : request.AdminPassword);
+                param.Add("@IsActive", request.IsActive);
+                param.Add("@ProductXML", XMLproduct);
+                param.Add("@IsFreshSetup", request.IsFreshSetup);
+
+                string? data = await dapper.ExecuteScalarAsync
+                    ("sp_AdminOrganization_InsertUpdate",
+                    param,
+                    System.Data.CommandType.StoredProcedure
+                    );
+
+                response.ResponseStatus = true;
+                response.ResponseObject = data;
                 return response;
             }
         }

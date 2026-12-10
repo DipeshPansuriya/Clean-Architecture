@@ -1,5 +1,6 @@
 ﻿using Application_Common;
 using Hangfire;
+using Hangfire.Dashboard;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
@@ -9,6 +10,8 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Sinks.Email;
@@ -61,6 +64,11 @@ namespace Application_Infrastructure.Startup_Proj
         }
 
         // Secrets live in the environment, never in appsettings.json (row 180).
+        public const int MinJwtKeyBytes = 32;
+
+        /// <summary>JSON APIs only: 1 MB request body cap.</summary>
+        public const long MaxRequestBodyBytes = 1_048_576;
+
         private static readonly string[] RequiredSecrets =
         {
             "UserDBConnection", "MasterDBConnection", "LogDBConnection", "HangfireDBConnection",
@@ -78,6 +86,12 @@ namespace Application_Infrastructure.Startup_Proj
             {
                 throw new InvalidOperationException(
                     "Missing configuration - set these environment variables: " + string.Join(", ", missing));
+            }
+
+            if (Encoding.UTF8.GetByteCount(configuration["AppSettings:Jwt:Key"]!) < MinJwtKeyBytes)
+            {
+                throw new InvalidOperationException(
+                    "Invalid configuration - AppSettings__Jwt__Key must be at least " + MinJwtKeyBytes + " bytes");
             }
         }
 
@@ -186,34 +200,38 @@ namespace Application_Infrastructure.Startup_Proj
             builder.Services.AddHangfireServer();
         }
 
+        /// <summary>
+        /// Fail closed: with no configured origin only Development allows any origin; elsewhere no cross-origin caller is allowed.
+        /// AppSettings:CORSAllowOrigin takes a comma-separated list.
+        /// </summary>
+        public static (bool AllowAny, string[] Origins) ResolveCorsOrigins(string? configured, bool isDevelopment)
+        {
+            string[] origins = (configured ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(o => o != "*")
+                .ToArray();
+            return (origins.Length == 0 && isDevelopment, origins);
+        }
+
         public static void AddCORS(WebApplicationBuilder builder)
         {
-            if (!string.IsNullOrEmpty(APISetting.CORSAllowOrigin))
+            (bool allowAny, string[] origins) = ResolveCorsOrigins(APISetting.CORSAllowOrigin, builder.Environment.IsDevelopment());
+            builder.Services.AddCors(options =>
             {
-                // Allowed specified domain to access the API
-                builder.Services.AddCors(options =>
+                options.AddPolicy("CorsPolicy", policy =>
                 {
-                    options.AddPolicy("CorsPolicy",
-                        builder => builder.WithOrigins(APISetting.CORSAllowOrigin)
-                            .AllowAnyMethod()
-                            .AllowAnyHeader()
-                            //.AllowCredentials()
-                            .WithExposedHeaders("X-Pagination"));
+                    if (allowAny)
+                    {
+                        policy.AllowAnyOrigin();
+                    }
+                    else if (origins.Length > 0)
+                    {
+                        policy.WithOrigins(origins);
+                    }
+                    // else: no origin is allowed (policy stays empty)
+                    policy.AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("X-Pagination");
                 });
-            }
-            else
-            {
-                // Allowed all domain to access the API
-                builder.Services.AddCors(options =>
-                {
-                    options.AddPolicy("CorsPolicy",
-                        builder => builder.AllowAnyOrigin()
-                            .AllowAnyMethod()
-                            .AllowAnyHeader()
-                            //.AllowCredentials()
-                            .WithExposedHeaders("X-Pagination"));
-                });
-            }
+            });
         }
 
         public static void AddGenricAppBuilder(WebApplicationBuilder builder)
@@ -234,6 +252,7 @@ namespace Application_Infrastructure.Startup_Proj
             builder.Services.Configure<KestrelServerOptions>(options =>
             {
                 options.AllowSynchronousIO = true;
+                options.Limits.MaxRequestBodySize = MaxRequestBodyBytes;
             });
 
             // If using IIS:
@@ -253,7 +272,7 @@ namespace Application_Infrastructure.Startup_Proj
                 options.Level = CompressionLevel.Fastest;
             });
 
-            builder.Services.AddControllers()
+            builder.Services.AddControllers(ConfigureMvc)
                            .AddJsonOptions(options => options.JsonSerializerOptions.PropertyNamingPolicy = null);
 
             #region Caching
@@ -270,41 +289,45 @@ namespace Application_Infrastructure.Startup_Proj
             #endregion Caching
 
             // Customize default API behavior Start
-            builder.Services.Configure<ApiBehaviorOptions>(options =>
-            {
-                options.SuppressModelStateInvalidFilter = true;
-            });
+            builder.Services.Configure<ApiBehaviorOptions>(ConfigureApiBehavior);
 
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
+        }
+
+        /// <summary>Model validation is on (400 on invalid input). Non-nullable reference types are not implicitly required, so existing clients keep working.</summary>
+        public static void ConfigureApiBehavior(ApiBehaviorOptions options)
+        {
+            options.SuppressModelStateInvalidFilter = false;
+        }
+
+        public static void ConfigureMvc(Microsoft.AspNetCore.Mvc.MvcOptions options)
+        {
+            options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
         }
 
         public static void AddException(WebApplication app)
         {
             app.UseExceptionHandler(new ExceptionHandlerOptions
             {
-                ExceptionHandler = (c) =>
-                {
-                    IExceptionHandlerFeature exception = c.Features.Get<IExceptionHandlerFeature>();
-                    HttpStatusCode statusCode = exception.Error.GetType().Name switch
-                    {
-                        "ArgumentException" => HttpStatusCode.BadRequest,
-                        _ => HttpStatusCode.ServiceUnavailable
-                    };
-
-                    c.Response.StatusCode = (int)statusCode;
-                    byte[] content = Encoding.UTF8.GetBytes($"Error [{exception.Error.Message}]");
-                    c.Response.Body.WriteAsync(content, 0, content.Length);
-
-                    return Task.CompletedTask;
-                }
+                ExceptionHandler = WriteErrorAsync
             });
         }
 
-        public static void AddMiddleware(WebApplication app)
+        /// <summary>Writes a generic error body. The exception text is logged, never returned to the caller.</summary>
+        public static async Task WriteErrorAsync(HttpContext c)
         {
-            // Store Response & Request
-            app.UseMiddleware<RequestResponseLoggingMiddleware>();
+            IExceptionHandlerFeature exception = c.Features.Get<IExceptionHandlerFeature>();
+            HttpStatusCode statusCode = exception?.Error is ArgumentException ? HttpStatusCode.BadRequest : HttpStatusCode.ServiceUnavailable;
+
+            if (exception?.Error != null)
+            {
+                c.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("ExceptionHandler").LogError(exception.Error, "Unhandled exception");
+            }
+
+            c.Response.StatusCode = (int)statusCode;
+            string message = statusCode == HttpStatusCode.BadRequest ? "Error [invalid request]" : "Error [service unavailable]";
+            await c.Response.WriteAsync(message);
         }
 
         public static void AddGenricApp(WebApplication app)
@@ -312,20 +335,27 @@ namespace Application_Infrastructure.Startup_Proj
             app.UseResponseCompression();
             app.UseHttpsRedirection();
             app.UseRouting();
+
+            // Cors must run before authentication/authorization so preflight requests are not rejected with 401
+            app.UseCors("CorsPolicy");
+
             app.UseAuthentication();
             app.UseAuthorization();
 
-            // Cors
-            app.UseCors("CorsPolicy");
+            // Store Response & Request: after auth (unauthenticated calls are rejected before they are logged, user id is known)
+            // and before the endpoints (endpoints end the pipeline, so anything after them never runs).
+            app.UseMiddleware<RequestResponseLoggingMiddleware>();
 
             // Hangfire
-            app.UseHangfireDashboard();
             app.UseHangfireServer();
 
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
-                endpoints.MapHangfireDashboard("/hangfire");
+                endpoints.MapHangfireDashboard("/hangfire", new DashboardOptions
+                {
+                    Authorization = new[] { new HangfireDashboardAuthFilter() }
+                });
             });
         }
     }

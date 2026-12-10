@@ -51,7 +51,6 @@ app.Use((context, next) =>
 });
 
 StartupProj.AddGenricApp(app);
-StartupProj.AddMiddleware(app);
 
 //var configuration = new OcelotPipelineConfiguration
 //{
