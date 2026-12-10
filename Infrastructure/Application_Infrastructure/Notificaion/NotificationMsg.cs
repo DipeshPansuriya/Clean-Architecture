@@ -65,7 +65,7 @@ namespace Application_Infrastructure.Notificaion
                 using SmtpClient smtp = new SmtpClient();
                 smtp.Connect(APISetting.EmailConfiguration.SMTPAddress, APISetting.EmailConfiguration.Port, SecureSocketOptions.StartTls);
                 smtp.Authenticate(APISetting.EmailConfiguration.UserId, APISetting.EmailConfiguration.Password);
-                smtp.Send(email);
+                smtp.Send(new MailKit.SendRequest(email));
                 smtp.Disconnect(true);
 
                 notfication.MsgSatus = NotificationStatus.Success.ToString();
