@@ -19,6 +19,9 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # MediatR 13+ moved off Apache-2.0 to a dual RPL-1.5/commercial licence (paid for closed source). Stay on 12.x.
+      - dependency-name: "MediatR"
+        versions: [">= 13.0.0"]
       - dependency-name: "Microsoft.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "System.*"
