@@ -78,14 +78,6 @@ namespace Application_Common
                 request.CookieContainer = cookies;
             }
 
-            //request.Credentials = new NetworkCredential("***REMOVED***", "***REMOVED***");
-            //WebProxy webProxy = new WebProxy("10.22.3.44", true)
-            //{
-            //    Credentials = new NetworkCredential("***REMOVED***", "***REMOVED***"),
-            //    UseDefaultCredentials = false
-            //};
-            //request.Proxy = webProxy;
-
             string responseValue = string.Empty;
             try
             {
@@ -156,14 +148,6 @@ namespace Application_Common
             {
                 request.CookieContainer = cookies;
             }
-
-            //request.Credentials = new NetworkCredential("***REMOVED***", "***REMOVED***");
-            //WebProxy webProxy = new WebProxy("10.22.3.44", true)
-            //{
-            //    Credentials = new NetworkCredential("***REMOVED***", "***REMOVED***"),
-            //    UseDefaultCredentials = false
-            //};
-            //request.Proxy = webProxy;
 
             string responseValue = string.Empty;
             try
