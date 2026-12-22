@@ -9,11 +9,11 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<PackageReference Include="Hangfire" Version="1.8.25" />
-		<PackageReference Include="MailKit" Version="5.1.1" />
+		<PackageReference Include="MailKit" Version="5.2.0" />
 		<PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="3.2.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
 		<PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.16" />
-		<PackageReference Include="MimeKit" Version="5.1.1" />
+		<PackageReference Include="MimeKit" Version="5.2.0" />
 		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
 		<PackageReference Include="Serilog.Sinks.Email" Version="5.0.0" />
 		<PackageReference Include="Serilog.Sinks.MSSqlServer" Version="10.0.1" />
