@@ -32,7 +32,7 @@
 		<!-- Security pins for the net10 test host (patched versions of vulnerable transitive packages). -->
 		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
 		<!-- AutoMapper 16 pulls IdentityModel 8.14 on net10; keep the Jwt handler on the same family so tokens can be written in tests. -->
-		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
 	</ItemGroup>
 
 </Project>
