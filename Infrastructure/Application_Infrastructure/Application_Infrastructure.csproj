@@ -26,8 +26,8 @@
 
 	<ItemGroup>
 		<!-- Security pins: patched versions of vulnerable transitive packages (GHSA advisories). Keep until the net8/net10 move. -->
-		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
-		<PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
+		<PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.26.0" />
 		<PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
 		<PackageReference Include="System.Drawing.Common" Version="10.0.16" />
 		<PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
