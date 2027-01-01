@@ -19,7 +19,7 @@
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+		<PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
 		<PackageReference Include="Serilog.Sinks.Email" Version="5.0.0" />
 		<PackageReference Include="Serilog.Sinks.MSSqlServer" Version="10.0.1" />
 	</ItemGroup>
