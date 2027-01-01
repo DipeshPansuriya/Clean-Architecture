@@ -66,7 +66,7 @@ using (IServiceScope scope = app.Services.CreateScope())
     }
     else
     {
-        Response seed = await mediator.Send(new Adm_Org_InstUpd { Id = 0, OrgName = "Softexim", OrgEmail = "SofteximAdmin@sfotexim.com", IsActive = true, IsFreshSetup = true, OrgProdcut = orgProdcut, AdminPassword = seedPassword }, CancellationToken.None);
+        Response seed = await mediator.Send(new Adm_Org_InstUpd { Id = 0, OrgName = "Example Org", OrgEmail = "ExampleOrgAdmin@example.com", IsActive = true, IsFreshSetup = true, OrgProdcut = orgProdcut, AdminPassword = seedPassword }, CancellationToken.None);
         if (!seed.ResponseStatus)
         {
             app.Logger.LogWarning("Initial org seed was not applied (see handler response)");
