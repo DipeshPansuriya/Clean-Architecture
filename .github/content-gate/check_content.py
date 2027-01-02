@@ -8,18 +8,20 @@ Usage:
 
 Exit 0 = clean, 1 = findings found.
 """
-import sys
+
 import os
 import re
-import tempfile
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
+
 
 # Parse blocklist
 def load_blocklist():
     """Load patterns from content-blocklist.txt."""
     script_dir = Path(__file__).parent
-    blocklist_file = script_dir / 'content-blocklist.txt'
+    blocklist_file = script_dir / "content-blocklist.txt"
 
     if not blocklist_file.exists():
         print(f"ERROR: Blocklist not found: {blocklist_file}", file=sys.stderr)
@@ -29,23 +31,24 @@ def load_blocklist():
     words = []
     regexes = []
 
-    with open(blocklist_file, 'r') as f:
+    with open(blocklist_file, "r") as f:
         for line in f:
             line = line.strip()
-            if not line or line.startswith('#'):
+            if not line or line.startswith("#"):
                 continue
 
-            if line.startswith('path:'):
+            if line.startswith("path:"):
                 paths.append(re.compile(line[5:], re.IGNORECASE))
-            elif line.startswith('word:'):
+            elif line.startswith("word:"):
                 words.append(line[5:].lower())
-            elif line.startswith('regex:'):
+            elif line.startswith("regex:"):
                 try:
                     regexes.append(re.compile(line[6:], re.IGNORECASE))
                 except re.error as e:
                     print(f"WARNING: Invalid regex '{line[6:]}': {e}", file=sys.stderr)
 
     return paths, words, regexes
+
 
 # Check blocked paths
 def check_paths(file_list, path_patterns):
@@ -58,13 +61,14 @@ def check_paths(file_list, path_patterns):
                 break
     return findings
 
+
 # Check blocked words in content
 def check_content(file_path, words, regexes, allowlist_patterns):
     """Scan file for blocked words and patterns. Return list of (line_num, text, reason)."""
     findings = []
 
     try:
-        with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             for line_num, line in enumerate(f, 1):
                 line_lower = line.lower()
 
@@ -77,9 +81,11 @@ def check_content(file_path, words, regexes, allowlist_patterns):
                     # Simple word match (case-insensitive)
                     if word in line_lower:
                         # Skip if part of a longer word
-                        pattern = r'\b' + re.escape(word) + r'\b'
+                        pattern = r"\b" + re.escape(word) + r"\b"
                         if re.search(pattern, line_lower):
-                            findings.append((line_num, line.strip(), f"blocked word: {word}"))
+                            findings.append(
+                                (line_num, line.strip(), f"blocked word: {word}")
+                            )
                             break
 
                 # Check regex patterns
@@ -88,47 +94,55 @@ def check_content(file_path, words, regexes, allowlist_patterns):
                         continue
                     match = pattern.search(line)
                     if match:
-                        findings.append((line_num, line.strip(), f"blocked pattern: {pattern.pattern}"))
+                        findings.append(
+                            (
+                                line_num,
+                                line.strip(),
+                                f"blocked pattern: {pattern.pattern}",
+                            )
+                        )
                         break
-    except Exception as e:
+    except (OSError, UnicodeDecodeError) as e:
         print(f"WARNING: Could not read {file_path}: {e}", file=sys.stderr)
 
     return findings
 
+
 # Load allow file if exists
 def load_allowlist(repo_path):
     """Load .content-gate-allow from repo root if it exists."""
-    allow_file = repo_path / '.content-gate-allow'
+    allow_file = repo_path / ".content-gate-allow"
     patterns = []
 
     if allow_file.exists():
-        with open(allow_file, 'r') as f:
+        with open(allow_file, "r") as f:
             for line in f:
                 line = line.strip()
-                if line and not line.startswith('#'):
+                if line and not line.startswith("#"):
                     patterns.append(re.compile(line, re.IGNORECASE))
 
     return patterns
+
 
 # Scan local clone
 def scan_local(path):
     """Scan local repository."""
     repo_path = Path(path).resolve()
 
-    if not (repo_path / '.git').exists():
+    if not (repo_path / ".git").exists():
         print(f"ERROR: Not a git repository: {path}", file=sys.stderr)
         sys.exit(2)
 
     # Get tracked files
     try:
         result = subprocess.run(
-            ['git', 'ls-files'],
+            ["git", "ls-files"],
             cwd=repo_path,
             capture_output=True,
             text=True,
-            check=True
+            check=True,
         )
-        file_list = result.stdout.strip().split('\n') if result.stdout.strip() else []
+        file_list = result.stdout.strip().split("\n") if result.stdout.strip() else []
     except subprocess.CalledProcessError as e:
         print(f"ERROR: git ls-files failed: {e}", file=sys.stderr)
         sys.exit(2)
@@ -141,10 +155,10 @@ def scan_local(path):
     all_findings = check_paths(file_list, path_patterns)
 
     # Check markdown files and specific docs
-    doc_patterns = ['*.md', '.github/*.md', 'SECURITY.md', 'CONTRIBUTING.md']
+    doc_patterns = ["*.md", ".github/*.md", "SECURITY.md", "CONTRIBUTING.md"]
     doc_files = []
     for pattern in doc_patterns:
-        if '*' in pattern:
+        if "*" in pattern:
             doc_files.extend(repo_path.glob(pattern))
         else:
             p = repo_path / pattern
@@ -158,9 +172,12 @@ def scan_local(path):
 
         findings = check_content(str(doc_file), words, regexes, allow_patterns)
         for line_num, line_text, reason in findings:
-            all_findings.append((f"{rel_path}:{line_num}", f"{reason} | {line_text[:80]}"))
+            all_findings.append(
+                (f"{rel_path}:{line_num}", f"{reason} | {line_text[:80]}")
+            )
 
     return all_findings
+
 
 # Scan via GitHub API
 def scan_remote(owner_repo):
@@ -172,19 +189,28 @@ def scan_remote(owner_repo):
         # Clone the repo shallowly
         try:
             subprocess.run(
-                ['gh', 'repo', 'clone', owner_repo, str(tmp_path / 'repo'), '--', '--depth=1'],
+                [
+                    "gh",
+                    "repo",
+                    "clone",
+                    owner_repo,
+                    str(tmp_path / "repo"),
+                    "--",
+                    "--depth=1",
+                ],
                 capture_output=True,
                 check=True,
-                text=True
+                text=True,
             )
         except subprocess.CalledProcessError as e:
             print(f"ERROR: Failed to clone {owner_repo}: {e.stderr}", file=sys.stderr)
             sys.exit(2)
 
-        repo_path = tmp_path / 'repo'
+        repo_path = tmp_path / "repo"
 
         # Now scan locally
         return scan_local(str(repo_path))
+
 
 # Main
 def main():
@@ -196,9 +222,11 @@ def main():
 
     # Determine if local path or remote repo
     # Remote repos: OWNER/REPO format (e.g., dipeshpansuriya/Copy-Project)
-    if '/' in target:
+    if "/" in target:
         # Check if it looks like OWNER/REPO (not a local path)
-        if not os.path.exists(target) and re.match(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$', target):
+        if not os.path.exists(target) and re.match(
+            r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", target
+        ):
             findings = scan_remote(target)
             repo_name = target
         else:
@@ -218,5 +246,6 @@ def main():
         print(f"✓ {repo_name}: clean")
         sys.exit(0)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
