@@ -1,0 +1,92 @@
+# Content gate blocklist (row 3809). One pattern per line.
+# Format: TYPE:pattern  where TYPE is path|word|regex|email|phone|name|ledger|hub
+# Lines starting with # are comments. Blank lines are skipped.
+# Case-insensitive unless noted. Patterns are Python re compatible.
+
+# === BLOCKED PATHS ===
+# Agent configuration directories
+path:^\.claude/
+path:^\.agents/
+path:^\.cursor/
+path:^\.codex/
+path:^\.aider/
+path:^\.windsurf/
+
+# Agent config files
+path:^CLAUDE\.md$
+path:^AGENTS\.md$
+path:copilot-instructions\.md$
+path:.*\.copilot-instructions\.md$
+
+# Hub-specific paths (if accidentally committed)
+path:WORK-LEDGER\.md$
+path:.*hub\.py$
+path:scripts/hub\.py$
+path:.*\.agents/reports/
+
+# === BLOCKED WORDS (product/customer/employer names) ===
+word:Kale
+word:KLSPL
+word:kalelogistics
+word:Softexim
+word:LPMS
+word:CargoImp
+word:DB-Schema-Chat
+word:DBSchemaChat
+
+# === BLOCKED WORDS (AI agent names) ===
+word:mira-orchestrator
+word:arjun-fullstack
+word:karan-security
+word:varun-review
+word:aditya-qa
+word:anand-devops
+word:prabhat-database
+word:mahesh-architect
+word:riya-content
+word:tara-image
+word:veer-video
+word:neha-research
+word:gaurav-mobile
+word:ravi-integration
+word:jira-worker
+word:mira
+word:arjun
+word:karan
+word:varun
+word:aditya
+word:anand
+word:prabhat
+word:mahesh
+word:riya
+word:tara
+word:veer
+word:neha
+word:gaurav
+word:ravi
+
+# === BLOCKED WORDS (security method detail) ===
+regex:(AES|DES|RSA|ECC|ECDSA|Ed25519|ChaCha20).{0,30}(encryption|cipher|key|IV)
+regex:(bcrypt|scrypt|Argon2|Argon2id|PBKDF2).{0,30}(hash|password|rounds|cost)
+regex:(encryption|hashing|cipher|crypto).{0,30}(method|algorithm|implementation|details?|how)
+regex:(ruleset|rules?-?id|policy).{0,20}(push|branch|PR|protection)
+
+# === BLOCKED: LEDGER AND HUB COMMANDS ===
+regex:\brow\s+\d{3,4}\b
+regex:hub\s+(ledger|status|push|handoff|doctor|where|inventory|model|links)
+regex:WORK-LEDGER\.md
+
+# === BLOCKED: SENSITIVE CREDENTIAL PATTERNS ===
+regex:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}  # email addresses (allow-list handles false positives)
+regex:\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b  # phone-like digit runs (US/international)
+
+# === BLOCKED: INTERNAL HOSTNAMES AND DEPLOYMENT ===
+regex:jenkins\.dipeshpansuriya\.tech
+regex:dbchat\.dipeshpansuriya\.tech
+regex:[a-z0-9.-]+\.dipeshpansuriya\.tech
+
+# === BLOCKED: TOKEN/KEY PATTERNS ===
+regex:(api[_-]?key|token|secret|password|passwd|pwd)\s*[=:]\s*['\"]?[A-Za-z0-9+/=_-]{16,}
+regex:sk-[A-Za-z0-9]{20,}
+regex:ghp_[A-Za-z0-9]{36}
+regex:github_pat_[A-Za-z0-9_]{22,}
