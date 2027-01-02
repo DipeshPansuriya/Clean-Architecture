@@ -1,0 +1,24 @@
+# Gate G14: Content gate (row 3809). Checks for blocked paths, words, and sensitive patterns.
+name: Content Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check-content:
+    name: content-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Run content gate check
+        run: python3 .github/content-gate/check_content.py .
